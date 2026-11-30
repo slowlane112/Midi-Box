@@ -140,6 +140,9 @@ static void add_track(void)
     song_lock();
     char name[24];
     snprintf(name, sizeof(name), "Track %d", g_song.ntracks + 1);
+    if (g_song.ntracks < SONG_TRACKS) {
+        song_undo_mark_add_track();
+    }
     int t = song_track_add(name, song_free_channel(), 0);
     song_unlock();
     if (t < 0) {
@@ -177,7 +180,7 @@ static void bpm_change(int d)
     g_song.bpm = (uint16_t)(v < 30 ? 30 : (v > 260 ? 260 : v));
     g_song.dirty = true;
 }
-static void bpm_done(bool ok) { if (!ok) { g_song.bpm = s_old16; } }
+static void bpm_done(bool ok) { if (!ok) { g_song.bpm = s_old16; } song_undo_end(ok); }
 
 static void beats_fmt(char *o, int n) { snprintf(o, (size_t)n, "%u/4", g_song.beats); }
 static void beats_change(int d)
@@ -186,7 +189,7 @@ static void beats_change(int d)
     g_song.beats = (uint8_t)(v < 2 ? 2 : (v > 7 ? 7 : v));
     g_song.dirty = true;
 }
-static void beats_done(bool ok) { if (!ok) { g_song.beats = s_old8; } }
+static void beats_done(bool ok) { if (!ok) { g_song.beats = s_old8; } song_undo_end(ok); }
 
 static void bars_fmt(char *o, int n) { snprintf(o, (size_t)n, "%u bars", g_song.bars); }
 static void bars_change(int d)
@@ -196,47 +199,54 @@ static void bars_change(int d)
     g_song.bars = (uint16_t)(v < (int)min ? (int)min : (v > 999 ? 999 : (v < 1 ? 1 : v)));
     g_song.dirty = true;
 }
-static void bars_done(bool ok) { if (!ok) { g_song.bars = s_old16; } }
+static void bars_done(bool ok) { if (!ok) { g_song.bars = s_old16; } song_undo_end(ok); }
 
-static const char *const s_song_menu[] = { "Tempo", "Beats per bar", "Length", "Sound bank", "Undo last change" };
+/* the last two lines name the step: "Undo (Quantise)", "Redo (Cut)" */
+static char s_undo_text[2][40];
+static const char *s_song_menu[6] = { "Tempo", "Beats per bar", "Length", "Sound bank", s_undo_text[0], s_undo_text[1] };
 
 static void on_song_menu(int i)
 {
     switch (i) {
     case 0: {
+        song_undo_begin_song("Tempo");
         s_old16 = g_song.bpm;
         static const dlg_value_t v = { "Tempo", "Shift + / - steps 10", bpm_fmt, bpm_change, bpm_done };
         dlg_value(&v);
         break;
     }
     case 1: {
+        song_undo_begin_song("Beats per bar");
         s_old8 = g_song.beats;
         static const dlg_value_t v = { "Beats per bar", "Quarter-note beats", beats_fmt, beats_change, beats_done };
         dlg_value(&v);
         break;
     }
     case 2: {
+        song_undo_begin_song("Length");
         s_old16 = g_song.bars;
         static const dlg_value_t v = { "Song length", "Grows by itself while you record", bars_fmt, bars_change, bars_done };
         dlg_value(&v);
         break;
     }
     case 3:
+        song_undo_begin_song("Sound bank");
         g_song.bank = g_song.bank ? BANK_GM : BANK_MT32;
         g_song.dirty = true;
+        song_undo_end(true);
         seq_send_setup();
         ui_toast("Sound bank: %s", g_song.bank ? "Roland MT-32" : "General MIDI");
         break;
-    default:
-        if (song_can_undo()) {
-            song_lock();
-            song_undo();
-            song_unlock();
-            ui_toast("Undone (again to redo)");
+    default: {
+        int r = i - 4;   /* 0 = undo, 1 = redo */
+        const char *what = studio_undo_do(r);
+        if (what) {
+            ui_toast("%s: %s", r ? "Redone" : "Undone", what);
         } else {
-            ui_toast("Nothing to undo");
+            ui_toast(r ? "Nothing to redo" : "Nothing to undo");
         }
         break;
+    }
     }
 }
 
@@ -248,12 +258,14 @@ static void prog_pick(int i)
 {
     g_song.tr[g_studio_track].program = (uint8_t)i;
     g_song.dirty = true;
+    song_undo_end(true);
 }
 
 static void name_done(const char *name)
 {
     snprintf(g_song.tr[g_studio_track].name, TRACK_NAME_LEN, "%s", name);
     g_song.dirty = true;
+    song_undo_end(true);
 }
 
 static void ch_fmt(char *o, int n)
@@ -267,7 +279,7 @@ static void ch_change(int d)
     tr->channel = (uint8_t)((tr->channel + 16 + (d > 0 ? 1 : -1)) % 16);
     g_song.dirty = true;
 }
-static void ch_done(bool ok) { if (!ok) { g_song.tr[g_studio_track].channel = s_old8; } }
+static void ch_done(bool ok) { if (!ok) { g_song.tr[g_studio_track].channel = s_old8; } song_undo_end(ok); }
 
 static void vol_fmt(char *o, int n) { snprintf(o, (size_t)n, "%u", g_song.tr[g_studio_track].volume); }
 static void vol_change(int d)
@@ -283,6 +295,7 @@ static void vol_done(bool ok)
     if (!ok) {
         g_song.tr[g_studio_track].volume = s_old8;
     }
+    song_undo_end(ok);
 }
 
 static const char *const s_track_menu[] = { "Instrument", "Name", "Channel", "Volume", "Mute", "Solo" };
@@ -292,6 +305,7 @@ static void on_track_menu(int i)
     strack_t *tr = &g_song.tr[g_studio_track];
     switch (i) {
     case 0: {
+        song_undo_begin_track(g_studio_track, "Instrument");
         static dlg_list_t l;
         l = (dlg_list_t){ .title = "Instrument", .count = 128, .sel = tr->program, .item = prog_item,
                           .on_pick = prog_pick, .on_move = prog_move };
@@ -299,15 +313,18 @@ static void on_track_menu(int i)
         break;
     }
     case 1:
+        song_undo_begin_track(g_studio_track, "Track name");
         dlg_text("Track name", tr->name, name_done);
         break;
     case 2: {
+        song_undo_begin_track(g_studio_track, "Channel");
         s_old8 = tr->channel;
         static const dlg_value_t v = { "MIDI channel", "Channel 10 plays drums", ch_fmt, ch_change, ch_done };
         dlg_value(&v);
         break;
     }
     case 3: {
+        song_undo_begin_track(g_studio_track, "Volume");
         s_old8 = tr->volume;
         static const dlg_value_t v = { "Track volume", NULL, vol_fmt, vol_change, vol_done };
         dlg_value(&v);
@@ -363,7 +380,9 @@ static bool key(const btn_event_t *e)
         return true;
     case K_S3:
         if (e->shift) {
-            dlg_menu(s_song_menu, 5, 0, on_song_menu);
+            studio_undo_line(0, s_undo_text[0], sizeof(s_undo_text[0]));
+            studio_undo_line(1, s_undo_text[1], sizeof(s_undo_text[1]));
+            dlg_menu(s_song_menu, 6, 0, on_song_menu);
         } else if (playing()) {
             seq_stop();
         } else {

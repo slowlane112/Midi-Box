@@ -125,15 +125,6 @@ void path_unique(char *path, size_t n)
 
 /* ------------------------------------------------------------ listing */
 
-static int entry_cmp(const void *a, const void *b)
-{
-    const fs_entry_t *x = a, *y = b;
-    if (x->is_dir != y->is_dir) {
-        return x->is_dir ? -1 : 1;
-    }
-    return strcasecmp(x->name, y->name);
-}
-
 fs_list_t fs_list(const char *dir, const char *ext)
 {
     fs_list_t l = { 0 };
@@ -175,6 +166,7 @@ fs_list_t fs_list(const char *dir, const char *ext)
         it->name = strdup(e->d_name);
         it->is_dir = is_dir;
         it->size = 0;
+        it->order = (uint32_t)l.count;   /* readdir gives the folder table's order */
         if (!it->name) {
             break;
         }
@@ -193,9 +185,7 @@ fs_list_t fs_list(const char *dir, const char *ext)
     bus_lock();
     closedir(d);
     bus_unlock();
-    if (l.count > 1) {
-        qsort(l.items, l.count, sizeof(fs_entry_t), entry_cmp);
-    }
+    fs_list_sort(&l, FS_SORT_NAME);
     return l;
 }
 

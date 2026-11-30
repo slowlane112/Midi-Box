@@ -5,9 +5,10 @@
 #include "esp_log.h"
 #include "settings.h"
 
-#define SETTINGS_VERSION 5
-/* version 4 (firmware 2.0) is the same layout up to last_dir: kept on upgrade */
-#define V4_SIZE offsetof(settings_t, autoplay)
+#define SETTINGS_VERSION 6
+/* older versions have the same layout up to their last field: kept on upgrade */
+#define V4_SIZE offsetof(settings_t, autoplay)     /* firmware 2.0 */
+#define V5_SIZE offsetof(settings_t, file_sort)    /* firmware 2.1 to 2.1.2 */
 #define SAVE_DELAY_MS    2000
 
 settings_t g_settings;
@@ -61,14 +62,19 @@ void settings_load(void)
     memset(&tmp, 0, sizeof(tmp));
     esp_err_t r = nvs_get_blob(h, "cfg", &tmp, &len);
     bool ok = r == ESP_OK && len == sizeof(tmp) && tmp.version == SETTINGS_VERSION;
-    if (!ok && r == ESP_OK && tmp.version == 4 && len >= V4_SIZE && len < sizeof(tmp)) {
-        /* upgrade from 2.0: keep everything, new fields take their defaults */
+    size_t keep = tmp.version == 4 ? V4_SIZE : (tmp.version == 5 ? V5_SIZE : 0);
+    if (!ok && r == ESP_OK && keep && len >= keep && len <= sizeof(tmp)) {
+        /* upgrade from an older version: keep everything, new fields take their defaults */
         settings_t def = g_settings;
-        memcpy((uint8_t *)&def, &tmp, V4_SIZE);
+        memcpy((uint8_t *)&def, &tmp, keep);
         def.version = SETTINGS_VERSION;
-        tmp = def;
-        g_settings = tmp;
-        new_viz_defaults();
+        g_settings = def;
+        if (tmp.version == 4) {
+            new_viz_defaults();
+        }
+        if (keep == V5_SIZE) {
+            g_settings.file_sort = 0;   /* by name, as before */
+        }
         tmp = g_settings;
         ok = true;
         settings_changed();

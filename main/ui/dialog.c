@@ -75,6 +75,69 @@ void dlg_menu(const char *const *items, int count, int sel, void (*on_pick)(int 
     ui_push(&s_menu_screen, NULL);
 }
 
+/* ================================================================ actions (stays open) */
+
+static dlg_actions_t s_act;
+
+static void act_draw(gfx_t *g)
+{
+    ui_draw_below(g);
+    int w = 210, ih = 22, th = 22;
+    int h = th + 6 + s_act.count * ih;
+    int x = (g->w - w) / 2;
+    int y = CONTENT_Y + (SOFT_Y - CONTENT_Y - h) / 2;
+    w_panel(g, x, y, w, h, C_ACC);
+    gfx_text_box(g, &font_main, x + 10, y + 5, w - 20, ALIGN_LEFT, s_act.title, C_ACC);
+    for (int i = 0; i < s_act.count; i++) {
+        int yy = y + th + 2 + i * ih;
+        bool sel = i == s_act.sel, on = !s_act.enabled || s_act.enabled(i);
+        if (sel) {
+            gfx_fill(g, x + 3, yy, w - 6, ih - 1, on ? C_ACC : C_GREY);
+        }
+        char t[48];
+        s_act.item(i, t, sizeof(t));
+        gfx_text_box(g, &font_main, x + 10, yy + 4, w - 20, ALIGN_LEFT, t, sel ? C_BG : (on ? C_TEXT : C_DIM));
+    }
+    const char *k8 = s_act.key8 ? s_act.key8(s_act.sel) : "OK";
+    bool on = !s_act.enabled || s_act.enabled(s_act.sel);
+    const char *keys[5] = { "Close", NULL, NULL, NULL, on ? k8 : NULL };
+    w_softkeys(g, keys, false);
+}
+
+static bool act_key(const btn_event_t *e)
+{
+    switch (e->key) {
+    case K_UP:
+        s_act.sel = (s_act.sel + s_act.count - 1) % s_act.count;
+        return true;
+    case K_DOWN:
+        s_act.sel = (s_act.sel + 1) % s_act.count;
+        return true;
+    case K_S1:
+        if (!e->repeat) {
+            ui_pop();
+        }
+        return true;
+    case K_S5:
+        if (!e->repeat && (!s_act.enabled || s_act.enabled(s_act.sel)) && s_act.on_do) {
+            s_act.on_do(s_act.sel);   /* the box stays open */
+        }
+        return true;
+    default:
+        return true;   /* nothing else reaches the screen below while the box is open */
+    }
+}
+
+static const screen_t s_act_screen = {
+    .name = "actions", .key = act_key, .draw = act_draw, .draw2 = ui_draw2_below,
+};
+
+void dlg_actions(const dlg_actions_t *a)
+{
+    s_act = *a;
+    ui_push(&s_act_screen, NULL);
+}
+
 /* ================================================================ confirm */
 
 static struct {

@@ -31,7 +31,7 @@ echo "6. Studio sequencer: count-in, loop recording, overdub, undo pass, keep"
 gcc -std=gnu17 -O1 -w $INC $T/sim_seq.c $M/studio/song.c $T/host_shim.c $T/host_sem.c -o $O/sim_seq
 $O/sim_seq | grep -E "==|track"
 echo "7. real screen code rendered to $O/shot_*.raw"
-gcc -std=gnu17 -O1 -w $INC $T/shots.c $M/screens/scr_projects.c $M/screens/scr_studio.c $M/screens/scr_record.c $M/screens/scr_edit.c $M/screens/scr_notes.c $M/learn/ln_ui.c $M/learn/ln_store.c $M/learn/ln_song.c $M/learn/ln_builtin.c $M/midi/smf.c $M/screens/scr_transfer.c $M/screens/scr_bt.c $M/screens/scr_livein.c $M/screens/scr_settings.c $M/ui/widgets.c $M/ui/gfx.c $M/ui/theme.c $M/ui/dialog.c $M/ui/viz.c $M/ui/fonts/*.c $M/ui/generated/icons.c $M/viz/*.c $M/midi/monitor.c $M/midi/gm.c $M/studio/song.c $T/host_shim.c $T/host_sem.c -lm -o $O/shots
+gcc -std=gnu17 -O1 -w $INC $T/shots.c $M/screens/scr_projects.c $M/screens/scr_studio.c $M/screens/scr_record.c $M/screens/scr_edit.c $M/screens/scr_notes.c $M/screens/studio_undo.c $M/learn/ln_ui.c $M/learn/ln_store.c $M/learn/ln_song.c $M/learn/ln_builtin.c $M/midi/smf.c $M/screens/scr_transfer.c $M/screens/scr_bt.c $M/screens/scr_livein.c $M/screens/scr_settings.c $M/ui/widgets.c $M/ui/gfx.c $M/ui/theme.c $M/ui/dialog.c $M/ui/viz.c $M/ui/fonts/*.c $M/ui/generated/icons.c $M/viz/*.c $M/midi/monitor.c $M/midi/gm.c $M/studio/song.c $T/host_shim.c $T/host_sem.c -lm -o $O/shots
 (cd $O && ./shots)
 echo "8. C text renderer vs mockup renderer"
 gcc -std=gnu17 -O1 -I$M/ui -I$M/ui/generated $T/test_gfx.c $M/ui/gfx.c $M/ui/fonts/*.c $M/ui/generated/icons.c -o $O/test_gfx
@@ -40,7 +40,7 @@ echo "9. buttons: short taps, bounce, Shift combos, repeat, busy UI"
 gcc -std=gnu17 -O1 -Wall -Wextra -I$S -I$M -I$M/board -I$M/drivers $T/test_buttons.c $M/drivers/buttons.c -o $O/test_buttons
 $O/test_buttons | tail -1
 echo "10. Player skips unplayable files in Folder / Shuffle"
-gcc -std=gnu17 -O1 -w $INC $T/test_skip.c $M/screens/scr_player.c $M/ui/widgets.c $M/ui/gfx.c $M/ui/theme.c $M/ui/dialog.c $M/ui/viz.c $M/ui/fonts/*.c $M/ui/generated/icons.c $M/viz/*.c $M/midi/monitor.c $M/midi/gm.c $T/host_shim.c -lm -o $O/test_skip
+gcc -std=gnu17 -O1 -w $INC $T/test_skip.c $M/screens/scr_player.c $M/drivers/fs_sort.c $M/ui/widgets.c $M/ui/gfx.c $M/ui/theme.c $M/ui/dialog.c $M/ui/viz.c $M/ui/fonts/*.c $M/ui/generated/icons.c $M/viz/*.c $M/midi/monitor.c $M/midi/gm.c $T/host_shim.c -lm -o $O/test_skip
 $O/test_skip | tail -1
 echo "11. Learn engine: timing grades, misses, wait mode, count-in, loop, speed, keyboard range, scores"
 gcc -std=gnu17 -O1 -w $INC $T/test_learn.c $M/learn/ln_engine.c $M/learn/ln_song.c $M/learn/ln_store.c $M/learn/ln_builtin.c $T/host_sem.c -o $O/test_learn
@@ -55,3 +55,6 @@ $O/test_learn_files $O/learn_mid | tail -1
 echo "14. Visualiser buttons: 11 ends with Cycle, its heading stays, colours change every 8 s, Shift + 10 / 11 go back"
 gcc -std=gnu17 -O1 -w $INC $T/test_cycle.c $M/ui/viz.c $M/ui/theme.c $M/midi/monitor.c $M/viz/*.c $M/ui/gfx.c $M/ui/fonts/*.c $M/ui/generated/icons.c -lm -o $O/test_cycle
 $O/test_cycle | tail -1
+echo "15. File list orders: Name, Size, Added (each way), folders stay first A-Z"
+gcc -std=gnu17 -O1 -Wall -Wextra -Werror $INC $T/test_sort.c $M/drivers/fs_sort.c -o $O/test_sort
+$O/test_sort | tail -1

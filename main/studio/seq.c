@@ -238,7 +238,7 @@ static void begin(uint32_t from, bool record)
     memset(s_open, 0, sizeof(s_open));
     if (record) {
         s_rec = s_cmd_rec;
-        song_save_undo(s_armed);           /* Studio "Undo" takes the whole take back */
+        song_save_undo(s_armed, "Record");   /* Studio "Undo" takes the whole take back */
         s_recording_take = true;
         s_round = 1;
         s_take_notes = 0;

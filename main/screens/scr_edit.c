@@ -232,13 +232,7 @@ static bool key(const btn_event_t *e)
     switch (e->key) {
     case K_S1:
         if (e->shift) {
-            song_lock();
-            bool can = song_can_undo();
-            if (can) {
-                song_undo();
-            }
-            song_unlock();
-            ui_toast(can ? "Undone (again to redo)" : "Nothing to undo");
+            studio_undo_box(NULL);
         } else {
             ui_pop();
         }

@@ -98,6 +98,8 @@ static void d_fireworks(int c, int o, bool f) { vz_fireworks_draw(c, o, s_active
 static void d_kaleido(int c, int o, bool f) { vz_kaleido_draw(c, o, s_active, f); }
 static void d_synthwave(int c, int o, bool f) { vz_synthwave_draw(c, o, s_active, f); }
 static void d_spiro(int c, int o, bool f) { vz_spiro_draw(c, o, s_active, f); }
+static void d_wormhole(int c, int o, bool f) { vz_wormhole_draw(c, o, s_active, f); }
+static void d_skyline(int c, int o, bool f) { vz_skyline_draw(c, o, s_active, f); }
 
 static const char *const s_channels[17] = {
     "All channels", "Channel 1", "Channel 2", "Channel 3", "Channel 4", "Channel 5", "Channel 6",
@@ -111,6 +113,9 @@ static const char *const s_shape_pulse[5] = { "Auto", "Circle", "Square", "Diamo
 static const char *const s_pulse_cols[9] = { "Green", "Blue", "Amber", "Purple", "Pink", "Cyan", "Red", "White", "Rainbow" };
 static const char *const s_slices[3] = { "6", "8", "12" };
 static const char *const s_themes[4] = { "Classic", "Outrun", "Ice", "Toxic" };
+static const char *const s_wh_walls[3] = { "Rings", "Grid", "Spiral" };
+static const char *const s_sky_skies[3] = { "Night", "Sunset", "Neon" };
+static const char *const s_sky_cols[10] = { "Warm", "Green", "Blue", "Amber", "Purple", "Pink", "Cyan", "Red", "White", "Rainbow" };
 static const char *const s_spiro_cols[9] = { "Rainbow", "Green", "Blue", "Amber", "Purple", "Pink", "Cyan", "Red", "White" };
 
 /* order is stored in settings: only add to the end */
@@ -129,6 +134,8 @@ static const viz_t s_viz[] = {
     { "Kaleidoscope",     true,  3,  "Slices",     s_slices,   CK_BG,     d_kaleido, NULL, 0 },
     { "Synthwave",        true,  3,  "Speed",      s_speed,    CK_THEME,  d_synthwave, s_themes, 4 },
     { "Spirograph",       true,  2,  "Trails",     NULL,       CK_COLOUR, d_spiro, s_spiro_cols, 9 },
+    { "Wormhole",         true,  3,  "Walls",      s_wh_walls, CK_COLOUR, d_wormhole, s_spiro_cols, 9 },
+    { "Skyline",          true,  3,  "Sky",        s_sky_skies, CK_COLOUR, d_skyline, s_sky_cols, 10 },
 };
 #define VIZ_COUNT ((int)(sizeof(s_viz) / sizeof(s_viz[0])))
 
@@ -182,6 +189,8 @@ static void free_buffers(void)
     vz_kaleido_free();
     vz_synthwave_free();
     vz_spiro_free();
+    vz_wormhole_free();
+    vz_skyline_free();
 }
 
 void viz_step(int dir)

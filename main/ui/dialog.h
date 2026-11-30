@@ -10,6 +10,21 @@
 /* Action menu (Files). on_pick(index) after closing; not called on cancel. */
 void dlg_menu(const char *const *items, int count, int sel, void (*on_pick)(int index));
 
+/* A small box of actions that stays open while you use them (the Undo box).
+ * item(i) gives each line's text; enabled(i) says if 8 can do it; on_do(i) runs with
+ * the box still open, then the lines are asked for again. key8(i) labels button 8.
+ * Button 4 closes it. */
+typedef struct {
+    const char *title;
+    int count;
+    int sel;
+    void (*item)(int index, char *out, int n);
+    bool (*enabled)(int index);
+    void (*on_do)(int index);
+    const char *(*key8)(int index);
+} dlg_actions_t;
+void dlg_actions(const dlg_actions_t *a);
+
 /* Yes/No. 'action' is the label on button 8, e.g. "Delete". */
 void dlg_confirm(const char *title, const char *text, const char *action, void (*on_yes)(void));
 

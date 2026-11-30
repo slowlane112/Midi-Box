@@ -42,6 +42,7 @@ static uint32_t s_t;          /* cursor, ticks */
 static int s_pitch = 60;
 static int s_len = LEN_QUARTER;
 static bool s_picked;         /* the note starting at s_t with pitch s_pitch is being edited */
+static uint32_t s_series = 1; /* changes to one picked note in a row merge into one undo step */
 static int s_low;             /* lowest piano-roll row */
 static uint32_t s_view;       /* first tick shown */
 static uint8_t s_sound = 255; /* note sounding for a preview */
@@ -121,6 +122,7 @@ static void land(uint32_t t)
 {
     s_t = t;
     s_picked = false;
+    s_series++;
     const strack_t *tr = track();
     int any = -1;
     for (int i = ev_first_at(tr, t); i < tr->n && tr->ev[i].tick == t; i++) {
@@ -168,10 +170,16 @@ static void step_note(int dir)
     s_t = tr->ev[i].tick;
     s_pitch = tr->ev[i].a;
     s_picked = true;
+    s_series++;
     s_len = len_index(tr->ev[i].len);
     preview(s_pitch, tr->ev[i].b);
     keep_in_view();
 }
+
+static void land(uint32_t t);
+
+/* after an undo or redo: stand on the same spot again (the note there may have changed) */
+static void after_undo(void) { land(s_t); }
 
 static void changed(void)
 {
@@ -185,7 +193,7 @@ static void set_pitch(int p)
     song_lock();
     int i = picked_index();
     if (i >= 0) {
-        song_save_undo(g_studio_track);
+        song_save_undo_series(g_studio_track, "Pitch", s_series);
         track()->ev[i].a = (uint8_t)p;
         changed();
         preview(p, track()->ev[i].b);
@@ -207,7 +215,7 @@ static void set_len(int dir)
     song_lock();
     int i = picked_index();
     if (i >= 0) {
-        song_save_undo(g_studio_track);
+        song_save_undo_series(g_studio_track, "Length", s_series);
         track()->ev[i].len = s_lens[l].ticks;
         changed();
         preview(s_pitch, track()->ev[i].b);
@@ -219,7 +227,7 @@ static void add_note(bool stay)
 {
     sev_t e = { .tick = s_t, .len = s_lens[s_len].ticks, .type = EV_NOTE, .a = (uint8_t)s_pitch, .b = NEW_VEL };
     song_lock();
-    song_save_undo(g_studio_track);
+    song_save_undo(g_studio_track, "Add note");
     ev_insert(track(), &e);
     changed();
     preview(s_pitch, NEW_VEL);
@@ -241,7 +249,7 @@ static void move_note(int dir)
             song_unlock();
             return;
         }
-        song_save_undo(g_studio_track);
+        song_save_undo_series(g_studio_track, "Move note", s_series);
         ev_remove(track(), i);
         e.tick = dir < 0 ? e.tick - MOVE_STEP : e.tick + MOVE_STEP;
         ev_insert(track(), &e);
@@ -264,7 +272,7 @@ static void velocity(void)
         while (k < 5 && v[k] <= cur) {
             k++;
         }
-        song_save_undo(g_studio_track);
+        song_save_undo_series(g_studio_track, "Velocity", s_series);
         track()->ev[i].b = v[k % 5];
         changed();
         preview(s_pitch, v[k % 5]);
@@ -355,14 +363,7 @@ static bool key(const btn_event_t *e)
     switch (e->key) {
     case K_S1:
         if (e->shift) {
-            song_lock();
-            bool can = song_can_undo();
-            if (can) {
-                song_undo();
-                land(s_t);
-            }
-            song_unlock();
-            ui_toast(can ? "Undone" : "Nothing to undo");
+            studio_undo_box(after_undo);
         } else {
             ui_pop();
         }
@@ -374,7 +375,7 @@ static bool key(const btn_event_t *e)
             song_lock();
             int i = picked_index();
             if (i >= 0) {
-                song_save_undo(g_studio_track);
+                song_save_undo(g_studio_track, "Delete note");
                 ev_remove(track(), i);
                 changed();
             }

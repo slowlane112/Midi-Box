@@ -29,6 +29,8 @@ typedef struct {
     char last_dir[FS_PATH_MAX];
     /* --- added in settings version 5 (firmware 2.1); new fields go below --- */
     uint8_t autoplay;       /* songs start playing as soon as they are loaded */
+    /* --- added in settings version 6 (firmware 2.1.3) --- */
+    uint8_t file_sort;      /* file list order: fs_sort_t */
 } settings_t;
 
 extern settings_t g_settings;

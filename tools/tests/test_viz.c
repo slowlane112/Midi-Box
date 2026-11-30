@@ -59,7 +59,7 @@ int main(int argc, char **argv)
     viz_init();
     viz_set_active(true);
     gfx_t g = { fb, 428, 142 };
-    for (int m = 0; m < 14; m++) {
+    for (int m = 0; m < 16; m++) {
         if (only >= 0 && m != only) continue;
         g_settings.viz = (uint8_t)m;
         monitor_clear();

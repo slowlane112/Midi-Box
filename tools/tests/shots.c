@@ -141,14 +141,17 @@ int main(void) {
         on_c = tr->ev[idx].a == 74 && tr->ev[idx].tick == 1440;
         shot("notes_edit", &scr_notes, true);
         g_shift = true; shot("notes_shift", &scr_notes, false); g_shift = false;
-        press(K_S1, true);   /* undo: back to C5? (one level: undoes the last semitone) */
-        bool undo1 = tr->ev[idx].a == 73;
+        press(K_S1, true);   /* Shift + 4 opens the Undo box; 8 in it undoes */
+        char line[40]; studio_undo_line(0, line, sizeof(line));
+        bool named = !strcmp(line, "Undo (Pitch)");
+        studio_undo_do(0);   /* both semitones were one "Pitch" step: back to C5 */
+        bool undo1 = named && tr->ev[idx].a == 72;
         press(K_S2, true);   /* earlier by 1/16 */
-        bool moved = tr->ev[idx].tick == 1440 - 120 && tr->ev[idx].a == 73;
+        bool moved = tr->ev[idx].tick == 1440 - 120 && tr->ev[idx].a == 72;
         press(K_S3, true);
         press(K_S4, false);  /* delete */
         bool del = tr->n == 11;
-        press(K_S1, true);
+        studio_undo_do(0);   /* undo the delete */
         bool back = tr->n == 12;
         press(K_S4, true);   /* velocity: 90 -> 110 */
         bool vel = tr->ev[idx].b == 110;

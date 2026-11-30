@@ -13,6 +13,7 @@ typedef struct {
     volatile uint32_t last_ms[16];      /* last activity per channel */
     volatile uint8_t ons[16][128];      /* note-on counter, so a visualiser sees notes shorter than a frame */
     volatile uint8_t on_vel[16][128];   /* velocity of the latest note-on */
+    volatile uint16_t song;             /* +1 each time the player loads a song (not cleared) */
     /* what each channel of the synth is set to, from the messages actually sent to it
      * (and MIDI in), for the Spectrum: instrument, loudness, pedal, pitch bend */
     volatile uint8_t program[16];       /* General MIDI program 0..127 */

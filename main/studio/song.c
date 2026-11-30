@@ -13,13 +13,27 @@ clip_t g_clip;
 
 static SemaphoreHandle_t s_lock;
 
-/* single-level undo: a copy of one track's events */
-static struct {
-    bool valid;
+/* undo history: the last UNDO_STEPS changes, each with its name. An entry holds the
+ * state from before its change; undoing swaps it with the current state, so the same
+ * entry then holds what redo puts back. History is linear, so the track numbers in
+ * the entries are right for the state each one is applied to. */
+enum { U_EVENTS, U_TRACK, U_SONG, U_PRESENCE };
+typedef struct {
+    uint8_t kind;
     int track;
-    sev_t *ev;
+    char what[20];
+    uint32_t series;     /* 0, or an id: changes with the same id merge into one step */
+    sev_t *ev;           /* U_EVENTS: the notes; U_PRESENCE: the whole track's notes */
     int n;
-} s_undo;
+    strack_t tr;         /* U_TRACK: name, channel, program, volume; U_PRESENCE: the track */
+    uint16_t bpm, bars;  /* U_SONG */
+    uint8_t beats, bank;
+    bool present;        /* U_PRESENCE: the track exists in this state */
+} undo_t;
+static undo_t s_undo[UNDO_STEPS], s_redo[UNDO_STEPS];
+static int s_nundo, s_nredo;
+static undo_t s_pending;     /* captured when a settings dialog opens, kept if it changes */
+static bool s_pending_on;
 
 /* ------------------------------------------------------------------ basics */
 
@@ -32,10 +46,34 @@ void song_init(void)
 void song_lock(void) { xSemaphoreTake(s_lock, portMAX_DELAY); }
 void song_unlock(void) { xSemaphoreGive(s_lock); }
 
+static void undo_push(const undo_t *u);
+static void undo_swap(undo_t *u);
+
+static void u_free(undo_t *u)
+{
+    free(u->ev);
+    memset(u, 0, sizeof(*u));
+}
+
+static void redo_clear(void)
+{
+    for (int i = 0; i < s_nredo; i++) {
+        u_free(&s_redo[i]);
+    }
+    s_nredo = 0;
+}
+
 static void undo_clear(void)
 {
-    free(s_undo.ev);
-    memset(&s_undo, 0, sizeof(s_undo));
+    for (int i = 0; i < s_nundo; i++) {
+        u_free(&s_undo[i]);
+    }
+    s_nundo = 0;
+    redo_clear();
+    if (s_pending_on) {
+        u_free(&s_pending);
+        s_pending_on = false;
+    }
 }
 
 void song_free(void)
@@ -121,11 +159,11 @@ void song_track_delete(int t)
     if (t < 0 || t >= g_song.ntracks) {
         return;
     }
-    free(g_song.tr[t].ev);
-    memmove(&g_song.tr[t], &g_song.tr[t + 1], sizeof(strack_t) * (size_t)(g_song.ntracks - t - 1));
-    g_song.ntracks--;
-    memset(&g_song.tr[g_song.ntracks], 0, sizeof(strack_t));
-    undo_clear();
+    /* take the track out into an undo step (it holds the track, so undo puts it back) */
+    undo_t u = { .kind = U_PRESENCE, .track = t, .present = false };
+    snprintf(u.what, sizeof(u.what), "Delete track");
+    undo_swap(&u);
+    undo_push(&u);
     g_song.dirty = true;
 }
 
@@ -210,45 +248,226 @@ static void resort(strack_t *tr)
 
 /* ------------------------------------------------------------------ undo */
 
-void song_save_undo(int t)
+static void push_to(undo_t *st, int *n, const undo_t *u)
 {
-    undo_clear();
-    const strack_t *tr = &g_song.tr[t];
-    s_undo.ev = tr->n ? heap_caps_malloc(sizeof(sev_t) * (size_t)tr->n, MALLOC_CAP_SPIRAM) : NULL;
-    if (tr->n && !s_undo.ev) {
-        return;
+    if (*n == UNDO_STEPS) {
+        u_free(&st[0]);   /* the oldest step drops off */
+        memmove(&st[0], &st[1], sizeof(undo_t) * (UNDO_STEPS - 1));
+        (*n)--;
     }
-    if (tr->n) {
-        memcpy(s_undo.ev, tr->ev, sizeof(sev_t) * (size_t)tr->n);
-    }
-    s_undo.n = tr->n;
-    s_undo.track = t;
-    s_undo.valid = true;
+    st[(*n)++] = *u;
 }
 
-bool song_can_undo(void) { return s_undo.valid && s_undo.track < g_song.ntracks; }
-
-void song_undo(void)
+/* a new change: it goes on the history and the redo steps are gone */
+static void undo_push(const undo_t *u)
 {
-    if (!song_can_undo()) {
+    redo_clear();
+    push_to(s_undo, &s_nundo, u);
+}
+
+/* would a change with this name and series just add to the last step? */
+static bool merges(int kind, int t, const char *what, uint32_t series)
+{
+    if (!series || !s_nundo || s_nredo) {
+        return false;
+    }
+    const undo_t *top = &s_undo[s_nundo - 1];
+    return top->kind == kind && top->track == t && top->series == series && !strcmp(top->what, what);
+}
+
+static bool capture(undo_t *u, int kind, int t, const char *what, uint32_t series)
+{
+    memset(u, 0, sizeof(*u));
+    u->kind = (uint8_t)kind;
+    u->track = t;
+    u->series = series;
+    snprintf(u->what, sizeof(u->what), "%s", what);
+    if (kind == U_EVENTS) {
+        const strack_t *tr = &g_song.tr[t];
+        if (tr->n) {
+            u->ev = heap_caps_malloc(sizeof(sev_t) * (size_t)tr->n, MALLOC_CAP_SPIRAM);
+            if (!u->ev) {
+                return false;
+            }
+            memcpy(u->ev, tr->ev, sizeof(sev_t) * (size_t)tr->n);
+        }
+        u->n = tr->n;
+    } else if (kind == U_TRACK) {
+        u->tr = g_song.tr[t];
+        u->tr.ev = NULL;
+        u->tr.n = u->tr.cap = 0;
+    } else if (kind == U_SONG) {
+        u->bpm = g_song.bpm;
+        u->bars = g_song.bars;
+        u->beats = g_song.beats;
+        u->bank = g_song.bank;
+    }
+    return true;
+}
+
+/* swap the entry's state with the song's: afterwards it holds what it replaced */
+static void undo_swap(undo_t *u)
+{
+    switch (u->kind) {
+    case U_EVENTS: {
+        strack_t *tr = &g_song.tr[u->track];
+        sev_t *ev = tr->ev;
+        int n = tr->n;
+        tr->ev = u->ev;
+        tr->n = tr->cap = u->n;
+        u->ev = ev;
+        u->n = n;
+        break;
+    }
+    case U_TRACK: {
+        strack_t *tr = &g_song.tr[u->track];
+        strack_t old = *tr;
+        snprintf(tr->name, sizeof(tr->name), "%s", u->tr.name);
+        tr->channel = u->tr.channel;
+        tr->program = u->tr.program;
+        tr->volume = u->tr.volume;
+        u->tr = old;
+        u->tr.ev = NULL;
+        u->tr.n = u->tr.cap = 0;
+        break;
+    }
+    case U_SONG: {
+        uint16_t bpm = g_song.bpm, bars = g_song.bars;
+        uint8_t beats = g_song.beats, bank = g_song.bank;
+        g_song.bpm = u->bpm;
+        g_song.bars = u->bars;
+        g_song.beats = u->beats;
+        g_song.bank = u->bank;
+        u->bpm = bpm;
+        u->bars = bars;
+        u->beats = beats;
+        u->bank = bank;
+        break;
+    }
+    default: {   /* U_PRESENCE */
+        int t = u->track;
+        if (u->present) {
+            /* put the track back at its place */
+            if (g_song.ntracks >= SONG_TRACKS || t > g_song.ntracks) {
+                break;
+            }
+            memmove(&g_song.tr[t + 1], &g_song.tr[t], sizeof(strack_t) * (size_t)(g_song.ntracks - t));
+            g_song.tr[t] = u->tr;
+            g_song.tr[t].ev = u->ev;
+            g_song.tr[t].n = g_song.tr[t].cap = u->n;
+            g_song.ntracks++;
+            u->ev = NULL;
+            u->n = 0;
+            memset(&u->tr, 0, sizeof(u->tr));
+            u->present = false;
+        } else {
+            /* take the track out, keeping it in the entry */
+            if (t >= g_song.ntracks) {
+                break;
+            }
+            u->tr = g_song.tr[t];
+            u->ev = u->tr.ev;
+            u->n = u->tr.n;
+            u->tr.ev = NULL;
+            u->tr.n = u->tr.cap = 0;
+            memmove(&g_song.tr[t], &g_song.tr[t + 1], sizeof(strack_t) * (size_t)(g_song.ntracks - t - 1));
+            g_song.ntracks--;
+            memset(&g_song.tr[g_song.ntracks], 0, sizeof(strack_t));
+            u->present = true;
+        }
+        break;
+    }
+    }
+    g_song.dirty = true;
+}
+
+void song_save_undo(int t, const char *what)
+{
+    song_save_undo_series(t, what, 0);
+}
+
+void song_save_undo_series(int t, const char *what, uint32_t series)
+{
+    if (t < 0 || t >= g_song.ntracks || merges(U_EVENTS, t, what, series)) {
         return;
     }
-    strack_t *tr = &g_song.tr[s_undo.track];
-    /* swap, so a second undo is a redo */
-    sev_t *cur = tr->n ? heap_caps_malloc(sizeof(sev_t) * (size_t)tr->n, MALLOC_CAP_SPIRAM) : NULL;
-    int cur_n = cur ? tr->n : 0;
-    if (cur) {
-        memcpy(cur, tr->ev, sizeof(sev_t) * (size_t)tr->n);
+    undo_t u;
+    if (capture(&u, U_EVENTS, t, what, series)) {
+        undo_push(&u);
     }
-    tr->n = 0;
-    if (grow(tr, s_undo.n) && s_undo.n) {
-        memcpy(tr->ev, s_undo.ev, sizeof(sev_t) * (size_t)s_undo.n);
-        tr->n = s_undo.n;
+}
+
+void song_undo_mark_add_track(void)
+{
+    undo_t u = { .kind = U_PRESENCE, .track = g_song.ntracks, .present = false };
+    snprintf(u.what, sizeof(u.what), "Add track");
+    undo_push(&u);
+}
+
+/* settings: capture before (a dialog opens), keep only if it really changed */
+void song_undo_begin_track(int t, const char *what)
+{
+    if (s_pending_on) {
+        u_free(&s_pending);
     }
-    free(s_undo.ev);
-    s_undo.ev = cur;
-    s_undo.n = cur_n;
-    g_song.dirty = true;
+    s_pending_on = t >= 0 && t < g_song.ntracks && capture(&s_pending, U_TRACK, t, what, 0);
+}
+
+void song_undo_begin_song(const char *what)
+{
+    if (s_pending_on) {
+        u_free(&s_pending);
+    }
+    s_pending_on = capture(&s_pending, U_SONG, 0, what, 0);
+}
+
+void song_undo_end(bool keep)
+{
+    if (!s_pending_on) {
+        return;
+    }
+    s_pending_on = false;
+    const undo_t *p = &s_pending;
+    bool changed = false;
+    if (p->kind == U_TRACK && p->track < g_song.ntracks) {
+        const strack_t *tr = &g_song.tr[p->track];
+        changed = strcmp(tr->name, p->tr.name) || tr->channel != p->tr.channel ||
+                  tr->program != p->tr.program || tr->volume != p->tr.volume;
+    } else if (p->kind == U_SONG) {
+        changed = g_song.bpm != p->bpm || g_song.bars != p->bars || g_song.beats != p->beats || g_song.bank != p->bank;
+    }
+    if (keep && changed) {
+        undo_push(p);
+    } else {
+        u_free(&s_pending);
+    }
+}
+
+bool song_can_undo(void) { return s_nundo > 0; }
+bool song_can_redo(void) { return s_nredo > 0; }
+const char *song_undo_name(void) { return s_nundo ? s_undo[s_nundo - 1].what : NULL; }
+const char *song_redo_name(void) { return s_nredo ? s_redo[s_nredo - 1].what : NULL; }
+
+const char *song_undo(void)
+{
+    if (!s_nundo) {
+        return NULL;
+    }
+    undo_t u = s_undo[--s_nundo];
+    undo_swap(&u);
+    push_to(s_redo, &s_nredo, &u);
+    return s_redo[s_nredo - 1].what;
+}
+
+const char *song_redo(void)
+{
+    if (!s_nredo) {
+        return NULL;
+    }
+    undo_t u = s_redo[--s_nredo];
+    undo_swap(&u);
+    push_to(s_undo, &s_nundo, &u);
+    return s_undo[s_nundo - 1].what;
 }
 
 /* ------------------------------------------------------------------ range edits */
@@ -298,7 +517,7 @@ static void delete_range(strack_t *tr, uint32_t t0, uint32_t t1)
 
 void edit_delete(int t, uint32_t t0, uint32_t t1)
 {
-    song_save_undo(t);
+    song_save_undo(t, "Delete");
     delete_range(&g_song.tr[t], t0, t1);
     g_song.dirty = true;
 }
@@ -306,7 +525,9 @@ void edit_delete(int t, uint32_t t0, uint32_t t1)
 void edit_cut(int t, uint32_t t0, uint32_t t1)
 {
     edit_copy(t, t0, t1);
-    edit_delete(t, t0, t1);
+    song_save_undo(t, "Cut");
+    delete_range(&g_song.tr[t], t0, t1);
+    g_song.dirty = true;
 }
 
 static void paste_at(strack_t *tr, uint32_t at)
@@ -327,7 +548,7 @@ void edit_paste(int t, uint32_t at)
     if (g_clip.n == 0) {
         return;
     }
-    song_save_undo(t);
+    song_save_undo(t, "Paste");
     paste_at(&g_song.tr[t], at);
     song_fit_length();
     g_song.dirty = true;
@@ -339,7 +560,7 @@ void edit_duplicate(int t, uint32_t t0, uint32_t t1)
     clip_t saved = g_clip;
     memset(&g_clip, 0, sizeof(g_clip));
     edit_copy(t, t0, t1);
-    song_save_undo(t);
+    song_save_undo(t, "Duplicate");
     paste_at(&g_song.tr[t], t1);
     free(g_clip.ev);
     g_clip = saved;
@@ -349,7 +570,7 @@ void edit_duplicate(int t, uint32_t t0, uint32_t t1)
 
 void edit_transpose(int t, uint32_t t0, uint32_t t1, int semis)
 {
-    song_save_undo(t);
+    song_save_undo(t, "Transpose");
     strack_t *tr = &g_song.tr[t];
     for (int i = 0; i < tr->n; i++) {
         sev_t *e = &tr->ev[i];
@@ -363,7 +584,7 @@ void edit_transpose(int t, uint32_t t0, uint32_t t1, int semis)
 
 void edit_velocity(int t, uint32_t t0, uint32_t t1, int percent)
 {
-    song_save_undo(t);
+    song_save_undo(t, "Velocity");
     strack_t *tr = &g_song.tr[t];
     for (int i = 0; i < tr->n; i++) {
         sev_t *e = &tr->ev[i];
@@ -425,7 +646,7 @@ uint32_t edit_quantise_preview(int t, uint32_t t0, uint32_t t1, const quant_t *q
 uint32_t edit_quantise(int t, uint32_t t0, uint32_t t1, const quant_t *q)
 {
     uint32_t worst = edit_quantise_preview(t, t0, t1, q, NULL);
-    song_save_undo(t);
+    song_save_undo(t, "Quantise");
     strack_t *tr = &g_song.tr[t];
     for (int i = 0; i < tr->n; i++) {
         sev_t *e = &tr->ev[i];

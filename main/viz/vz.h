@@ -26,6 +26,10 @@ void vz_synthwave_draw(int colour, int opt, bool active, bool fresh);
 void vz_synthwave_free(void);
 void vz_spiro_draw(int colour, int opt, bool active, bool fresh);
 void vz_spiro_free(void);
+void vz_wormhole_draw(int colour, int opt, bool active, bool fresh);
+void vz_wormhole_free(void);
+void vz_skyline_draw(int colour, int opt, bool active, bool fresh);
+void vz_skyline_free(void);
 void vz_fireworks_draw(int colour, int opt, bool active, bool fresh);
 
 /* note tracking shared by the visualisers: reports each note-on (even ones that also

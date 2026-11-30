@@ -15,6 +15,7 @@ typedef struct {
     char *name;
     bool is_dir;
     uint32_t size;
+    uint32_t order;   /* position in the card's folder table: the order files were added */
 } fs_entry_t;
 
 typedef struct {
@@ -31,7 +32,17 @@ bool sd_mounted(void);
 bool sd_space(uint64_t *total, uint64_t *free_bytes);
 
 /* List a folder, folders first then files, case-insensitive A-Z. ext: e.g. ".mid" or NULL for all. */
-fs_list_t fs_list(const char *dir, const char *ext);
+fs_list_t fs_list(const char *dir, const char *ext);   /* folders first, then by name */
+
+/* other orders for a list; folders always stay first, by name */
+typedef enum {
+    FS_SORT_NAME, FS_SORT_NAME_DESC,
+    FS_SORT_SIZE, FS_SORT_SIZE_DESC,
+    FS_SORT_ADDED, FS_SORT_ADDED_DESC,   /* order of entry in the folder: oldest / newest first */
+    FS_SORT_COUNT
+} fs_sort_t;
+void fs_list_sort(fs_list_t *l, int sort);
+const char *fs_sort_name(int sort);   /* "Name", "Name desc", "Size", ... */
 void fs_list_free(fs_list_t *l);
 
 /* Read a whole file into PSRAM. Caller frees with free(). */

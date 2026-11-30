@@ -4,14 +4,14 @@
 
 The MIDI Box is a stand-alone music box built around an ESP32-S3 and a SAM2695 General MIDI synth.
 It plays MIDI files from an SD card, lets you record and edit your own songs, teaches you to play
-the piano, and shows the music on a second screen with 14 visualisers. Plug in a MIDI keyboard
+the piano, and shows the music on a second screen with 16 visualisers. Plug in a MIDI keyboard
 (two DIN inputs or Bluetooth) and play it through the box's own sound.
 
 - **Player**: plays .mid files with tempo, transpose, play modes, mute and solo.
 - **Studio**: records, edits and exports your own songs, with or without a keyboard.
 - **Learn**: Play Along, scales and chords, Note Reading and Ear Training, with scores and stars.
 - **Live In**: play your keyboard through the synth.
-- **Visualisers**: 14 ways to watch the music on the bar screen.
+- **Visualisers**: 16 ways to watch the music on the bar screen.
 - **Transfer**: send songs from your PC to the box.
 
 ![The back of the MIDI Box](docs/midibox_back.png)
@@ -52,6 +52,13 @@ Pick **Player** on the home screen to browse the SD card. The browser shows fold
 and opens in the folder you last played from. From it you can play, copy, move, rename and delete
 files, and make new folders.
 
+**Sort** (Shift + 5) puts the files in order by **Name**, **Size** or **Added**, each one either way
+round ("Name desc", "Size desc", "Added desc"). Folders always stay at the top, A–Z. The box remembers
+your choice for every folder, shows it at the top of the screen, and Folder play follows the same
+order. **Added** is the order the files went onto the card, so **Added desc** puts the newest first:
+handy in `downloads` after a Transfer. One catch: once a file has been deleted from a folder, the
+next new file can take its place in the card's list, so it may show up in the middle.
+
 While a song plays, screen 1 shows the title, its place in the folder, the time, the tempo,
 transpose and sound bank, and a level meter for each of the 16 channels.
 
@@ -84,6 +91,10 @@ Make your own songs in **projects** of up to 16 tracks.
   Screen 2 shows the track as notation with note names.
 - **Song settings**: tempo, beats per bar, length, GM or MT-32. **Track settings**: instrument (with
   a preview as you scroll), name, channel, volume, mute and solo.
+- **Undo and redo**, up to 20 steps, each with its name: "Undo (Quantise)", "Redo (Cut)". It covers
+  recording, every edit, and the song and track settings, even adding or deleting a track. Press
+  Shift + 4 in Edit or Notes to open the Undo box (8 does the highlighted step, and it stays open so
+  you can go back several steps), or use the last two lines of the Song menu (Shift + 6).
 - **Export .mid** (Shift + 5) saves a standard MIDI file you can play in the Player or on a PC.
 
 ---
@@ -149,6 +160,8 @@ Each one remembers its own settings.
 | **Kaleidoscope**: mirrored shards for every note, rings for the drums | 6 / 8 / 12 slices | background |
 | **Synthwave**: a retro sunset with mountains that move with the music | grid speed | theme: Classic, Outrun, Ice, Toxic |
 | **Spirograph**: glowing curves shaped by the chords you play | trails on / off | colour or Rainbow |
+| **Wormhole**: fly through a tunnel that runs straight, then turns up, down, left or right with the bass and chords; notes spin it and the kick fires a shockwave at you | walls: Rings, Grid, Spiral | colour or Rainbow |
+| **Skyline**: a city at night, new for each song; notes light windows (low notes low floors), stars twinkle with the music, the moon beats with the kick, and now and then a storm brings lightning on the drums | sky: Night, Sunset, Neon | window colour, Rainbow |
 
 The colours are Green, Blue, Amber, Purple, Pink, Cyan, Red and White. The last choice on button 11
 is **Cycle**, which slowly fades from one colour to the next every 8 seconds.

@@ -467,6 +467,7 @@ static void do_load(const cmd_t *cmd)
         start = 0;
     }
     seek_to(start);
+    g_mon.song++;   /* a new song: for visualisers that start afresh with each one */
     portENTER_CRITICAL(&s_mux);
     s_load_id++;
     s_error = SMF_OK;

@@ -71,7 +71,7 @@ uint32_t song_end_tick(void);         /* end of the last note */
 void song_fit_length(void);           /* grow 'bars' to cover every note */
 
 int song_track_add(const char *name, uint8_t channel, uint8_t program);   /* -1 when full */
-void song_track_delete(int t);
+void song_track_delete(int t);     /* can be undone ("Delete track") */
 uint8_t song_free_channel(void);      /* first channel no track uses (not 10) */
 bool song_track_sounds(int t);        /* mute / solo */
 
@@ -100,9 +100,24 @@ typedef struct {
 uint32_t edit_quantise(int t, uint32_t t0, uint32_t t1, const quant_t *q);
 uint32_t edit_quantise_preview(int t, uint32_t t0, uint32_t t1, const quant_t *q, int *moved);
 
+/* undo history: the last UNDO_STEPS changes, each with a name ("Cut", "Tempo"...).
+ * A new change clears the redo steps. Call with the song locked. */
+#define UNDO_STEPS 20
+void song_save_undo(int t, const char *what);   /* before changing track t's notes */
+/* the same, but changes with the same name and series id (not 0) merge into one step */
+void song_save_undo_series(int t, const char *what, uint32_t series);
+void song_undo_mark_add_track(void);            /* just before song_track_add from Studio */
+/* settings changed in a dialog: begin when it opens, end(true) when it closes with OK.
+ * The step is only kept if something really changed. */
+void song_undo_begin_track(int t, const char *what);
+void song_undo_begin_song(const char *what);
+void song_undo_end(bool keep);
 bool song_can_undo(void);
-void song_undo(void);
-void song_save_undo(int t);           /* snapshot one track before a change */
+bool song_can_redo(void);
+const char *song_undo_name(void);   /* name of the step Undo would take back, or NULL */
+const char *song_redo_name(void);
+const char *song_undo(void);        /* returns the name of what was undone, or NULL */
+const char *song_redo(void);
 
 /* files */
 bool song_save(const char *path);     /* .mbp project */

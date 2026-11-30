@@ -2,7 +2,7 @@
 #pragma once
 #include "ui.h"
 
-#define MIDIBOX_VERSION "2.1.2"
+#define MIDIBOX_VERSION "2.1.3"
 
 
 typedef struct {
@@ -47,3 +47,8 @@ extern char g_project_path[300];
 extern int g_studio_track;           /* selected / armed track */
 extern uint32_t g_studio_playhead;   /* ticks */
 void studio_select_track(int t);
+/* the Undo box (Shift + 4 in Edit and Notes): after() runs, with the song locked,
+ * after each undo or redo so the screen can tidy its cursor */
+void studio_undo_box(void (*after)(void));
+void studio_undo_line(int i, char *out, int n);   /* "Undo (Cut)", "Nothing to redo"... */
+const char *studio_undo_do(int i);                /* 0 = undo, 1 = redo; the step's name */

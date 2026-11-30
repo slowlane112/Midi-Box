@@ -54,6 +54,7 @@ void monitor_note(uint8_t c, uint8_t n, uint8_t v, bool on) { (void)c; (void)n; 
 void monitor_clear(void) {}
 void monitor_cc(uint8_t c, uint8_t n, uint8_t v) { (void)c; (void)n; (void)v; }
 #include "../../main/midi/player.c"
+monitor_t g_mon;   /* the player counts songs in it */
 enum { K_LOAD, K_MUTE0, K_SEEK, K_PAUSE, K_PLAY };
 void run_script_until(int64_t t) {
     while (!g_has && g_si < g_ns && g_script[g_si].at <= t) {

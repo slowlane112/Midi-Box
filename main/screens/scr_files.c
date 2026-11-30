@@ -73,6 +73,7 @@ static void load(const char *keep)
 {
     fs_list_free(&s_list);
     s_list = fs_list(s_dir, ".mid");   /* folders and MIDI files only */
+    fs_list_sort(&s_list, g_settings.file_sort);
     s_sel = 0;
     if (keep) {
         for (int i = 0; i < s_list.count; i++) {
@@ -355,12 +356,55 @@ static void move(int d)
     s_sel = s;
 }
 
+/* Shift + 5: the order of the list, remembered for every folder */
+static const char *s_sort_items[FS_SORT_COUNT];
+
+static void sort_pick(int i)
+{
+    g_settings.file_sort = (uint8_t)i;
+    settings_changed();
+    /* on a folder (or ".."): stay on it, folders don't move. On a file: go to the
+     * first file in the new order */
+    const fs_entry_t *e = sel_entry();
+    bool on_file = e && !e->is_dir;
+    char keep[FS_PATH_MAX];
+    snprintf(keep, sizeof(keep), "%s", e ? e->name : "");
+    int sel = s_sel;
+    load(e ? keep : NULL);
+    if (!e) {
+        s_sel = sel;   /* ".." */
+    } else if (on_file) {
+        for (int k = 0; k < s_list.count; k++) {
+            if (!s_list.items[k].is_dir) {
+                s_sel = k + has_up();
+                break;
+            }
+        }
+    }
+}
+
+static void sort_menu(void)
+{
+    for (int i = 0; i < FS_SORT_COUNT; i++) {
+        s_sort_items[i] = fs_sort_name(i);
+    }
+    dlg_menu(s_sort_items, FS_SORT_COUNT, g_settings.file_sort < FS_SORT_COUNT ? g_settings.file_sort : 0, sort_pick);
+}
+
 static bool key(const btn_event_t *e)
 {
     switch (e->key) {
     case K_UP: move(e->shift ? -LIST_ROWS : -1); return true;
     case K_DOWN: move(e->shift ? LIST_ROWS : 1); return true;
-    case K_S2: move(-LIST_ROWS); return true;
+    case K_S2:
+        if (e->shift) {
+            if (!e->repeat) {
+                sort_menu();
+            }
+        } else {
+            move(-LIST_ROWS);
+        }
+        return true;
     case K_S3: move(LIST_ROWS); return true;
     case K_S1:
         if (e->repeat) {
@@ -425,7 +469,7 @@ static void draw(gfx_t *g)
     if (s_clip.active) {
         snprintf(right, sizeof(right), "%s: %s", s_clip.move ? "Move" : "Paste", path_name(s_clip.path));
     } else {
-        snprintf(right, sizeof(right), "%s " UI_MIDDOT " %s", rel[0] ? rel : "/", s_space);
+        snprintf(right, sizeof(right), "%s " UI_MIDDOT " %s " UI_MIDDOT " %s", rel[0] ? rel : "/", fs_sort_name(g_settings.file_sort), s_space);
     }
     w_status(g, s_pick_title ? s_pick_title : "Player", right, s_clip.active ? C_AMBER : C_ACC);
 
@@ -463,7 +507,7 @@ static void draw(gfx_t *g)
         }
     }
     const char *normal[5] = { "Back", "Page up", "Page dn", s_clip.active ? (s_clip.move ? "Move" : "Paste") : "Menu", "Open" };
-    const char *shifted[5] = { "Root", NULL, NULL, s_clip.active ? "Cancel" : NULL, "Menu" };
+    const char *shifted[5] = { "Root", "Sort", NULL, s_clip.active ? "Cancel" : NULL, "Menu" };
     w_softkeys2(g, normal, shifted);
 }
 

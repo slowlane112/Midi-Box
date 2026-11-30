@@ -196,6 +196,7 @@ static void enter(void *arg)
     path_parent(s_dir);
     fs_list_free(&s_songs);
     s_songs = fs_list(s_dir, ".mid");
+    fs_list_sort(&s_songs, g_settings.file_sort);   /* Folder play follows the file list's order */
     /* drop folders from the playlist */
     int k = 0;
     for (int i = 0; i < s_songs.count; i++) {
