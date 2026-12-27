@@ -1,17 +1,26 @@
-Qty,Refs,Value,Part,Footprint
-3,"C1 C2 C3",100n,Ceramic capacitor,Capacitor_THT:C_Disc_D3.0mm_W2.0mm_P2.54mm
-2,"D1 D2",1N4148,Diode,Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal
-4,"H1 H2 H3 H4",M2,M2 mounting hole (no part),MountingHole:MountingHole_2.5mm
-2,"IC1 IC2",6N137,Optocoupler (DIP-8, use a socket),Package_DIP:DIP-8_W7.62mm_Socket
-1,"IC3",SN74HCT14N,Hex Schmitt inverter (DIP-14, use a socket),Package_DIP:DIP-14_W7.62mm_Socket
-3,"J1 J3 J10",1x4 female header,Female 2.54 mm header, straight,Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical
-2,"J2 J9",1x6 female header,Female 2.54 mm header, straight,Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical
-2,"J4 J6",1x3 female header,Female 2.54 mm header, straight,Connector_PinSocket_2.54mm:PinSocket_1x03_P2.54mm_Vertical
-5,"J5 J11 J12 J13 J14",1x2 female header,Female 2.54 mm header, straight,Connector_PinSocket_2.54mm:PinSocket_1x02_P2.54mm_Vertical
-2,"J7 J8",1x8 female header,Female 2.54 mm header, straight,Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical
-1,"Q1",AO3401A,P-channel MOSFET SOT-23,Package_TO_SOT_SMD:SOT-23
-4,"R1 R2 R4 R6",10k,Resistor 1/4 W,Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
-6,"R3 R5 R7 R8 R9 R10",220,Resistor 1/4 W,Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
-1,"U1",ESP32-S3-DevKitC-1 N16R8,ESP32-S3 dev board,MidiBox:ESP32-S3-DevKitC-1_2x22_W27.94mm
-2,,DIP-8 IC socket,Optional,
-1,,DIP-14 IC socket,Optional,
+Qty,Refs,Value,Footprint,Note
+1,"U1",ESP32-S3 Development Board N16R8 - 44 Pin,ESP32-S3-DevKitC-1_2x22_W25.40mm,"plugs into two 1x22 female headers, rows 25.40 mm apart"
+2,"R11 R12",33,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,"series resistor at the ESP32 pin"
+1,"J7",Display 1 ST7789,PinSocket_1x08_P2.54mm_Vertical,"female header"
+1,"J8",Display 2 NV3007,PinSocket_1x08_P2.54mm_Vertical,"female header"
+1,"J9",SD card,PinSocket_1x06_P2.54mm_Vertical,""
+1,"Q1",AO3401A,SOT-23,"SOT-23, surface mount, marking up"
+4,"R1 R2 R6 R4",10k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,""
+1,"J5",Power switch,PinSocket_1x02_P2.54mm_Vertical,""
+1,"J4",Buttons 12-13,PinSocket_1x03_P2.54mm_Vertical,""
+1,"J3",Buttons 9-11,PinSocket_1x04_P2.54mm_Vertical,""
+1,"J2",Buttons 4-8,PinSocket_1x06_P2.54mm_Vertical,""
+1,"J1",Buttons 1-3,PinSocket_1x04_P2.54mm_Vertical,""
+1,"J10",USB-C adapter,PinSocket_1x04_P2.54mm_Vertical,""
+1,"J6",SAM2695,PinSocket_1x03_P2.54mm_Vertical,""
+1,"IC3",74HCT14,DIP-14_W7.62mm_Socket,"+ 14-pin socket"
+3,"C3 C2 C1",100n,C_Disc_D5.0mm_W2.5mm_P5.00mm,""
+6,"R9 R7 R10 R8 R5 R3",220,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,""
+1,"J13",MIDI Out,PinSocket_1x02_P2.54mm_Vertical,""
+1,"J12",MIDI Thru,PinSocket_1x02_P2.54mm_Vertical,""
+1,"J14",MIDI In 1 (back),PinSocket_1x02_P2.54mm_Vertical,""
+1,"J11",MIDI In 2 (front),PinSocket_1x02_P2.54mm_Vertical,""
+2,"IC2 IC1",6N137,DIP-8_W7.62mm_Socket,"+ 8-pin socket"
+2,"D2 D1",1N4148,D_DO-35_SOD27_P7.62mm_Horizontal,""
+2,"for U1",1x22 female header 2.54 mm,,"rows 25.40 mm apart (10 holes)"
+4,"H1-H4",M2 screw,MountingHole_2.5mm,

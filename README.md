@@ -1,31 +1,31 @@
 # MIDI Box
 
-![The MIDI Box: home screen and status](docs/midibox_home.png)
+![MIDI Box: home screen and status](docs/midibox_home.png)
 
-The MIDI Box is a stand-alone music box built around an ESP32-S3 and a SAM2695 General MIDI synth.
+MIDI Box is a stand-alone music box built around an ESP32-S3 and a SAM2695 General MIDI synth.
 It plays MIDI files from an SD card, lets you record and edit your own songs, teaches you to play
 the piano, and shows the music on a second screen with 16 visualisers. Plug in a MIDI keyboard
-(two DIN inputs or Bluetooth) and play it through the box's own sound.
+(two DIN inputs or Bluetooth) and play it through the built-in synth.
 
 - **Player**: plays .mid files with tempo, transpose, play modes, mute and solo.
 - **Studio**: records, edits and exports your own songs, with or without a keyboard.
-- **Learn**: Play Along, scales and chords, Note Reading and Ear Training, with scores and stars.
+- **Learn**: Play Along, Exercises, Note Reading and Ear Training, with scores and stars.
 - **Live In**: play your keyboard through the synth.
-- **Visualisers**: 16 ways to watch the music on the bar screen.
+- **Visualisers**: 16 ways to watch the music on screen 2.
 - **Transfer**: send songs from your PC to the box.
 
-![The back of the MIDI Box](docs/midibox_back.png)
+![Back of MIDI Box](docs/midibox_back.png)
 
 *The back, left to right: USB-C (power and computer), audio out (red = right, white = left), the
 micro SD card slot, then MIDI Thru, MIDI Out and MIDI In 1. MIDI In 2 is on the front.*
 
-The home screen lists everything on screen 1. Screen 2 shows the firmware version, the song you can
+Screen 1 shows the home menu. Screen 2 shows the firmware version, the song you can
 resume, and the box's status: free space on the SD card, sound bank, keyboard sound, which DIN input
 is in use and the display colour.
 
 ---
 
-## The buttons
+## Buttons
 
 ![The 13 buttons, numbered](docs/buttons.png)
 
@@ -42,7 +42,7 @@ The buttons do the same thing on every screen.
 | 12 / 13 | right of the MIDI socket, top and bottom | Volume up / down, from any screen |
 
 Holding **button 1** while switching on puts the ESP32-S3 into programming mode (see
-*Installing the firmware*).
+[Installing the Firmware](#installing-the-firmware)).
 
 ---
 
@@ -56,8 +56,8 @@ files, and make new folders.
 round ("Name desc", "Size desc", "Added desc"). Folders always stay at the top, A–Z. The box remembers
 your choice for every folder, shows it at the top of the screen, and Folder play follows the same
 order. **Added** is the order the files went onto the card, so **Added desc** puts the newest first:
-handy in `downloads` after a Transfer. One catch: once a file has been deleted from a folder, the
-next new file can take its place in the card's list, so it may show up in the middle.
+useful in `downloads` after a Transfer. Note: after a file is deleted from a folder, the next new
+file can take its place in the card's list, so it may appear in the middle.
 
 While a song plays, screen 1 shows the title, its place in the folder, the time, the tempo,
 transpose and sound bank, and a level meter for each of the 16 channels.
@@ -131,7 +131,7 @@ activity on each channel and the last message received.
 - **Keyboard sound** (Shift + 8, or in Settings) turns the synth on or off for your keyboard. With
   it off the visualisers still follow what you play.
 - **Panic** stops every sounding note.
-- **Bluetooth MIDI**: 5 reconnects the last device, Shift + 5 searches for a new one.
+- **Bluetooth MIDI**: button 5 reconnects the last device, Shift + 5 searches for a new one.
 
 The **MIDI Thru** socket passes everything from MIDI In 1 (the back socket) straight on to other
 gear.
@@ -168,7 +168,7 @@ is **Cycle**, which slowly fades from one colour to the next every 8 seconds.
 
 ---
 
-## Getting songs onto the box
+## Getting Songs Onto MIDI Box
 
 Copy .mid files onto the SD card with a card reader, in any folders you like, or send them from a
 PC over Bluetooth:
@@ -206,13 +206,13 @@ Everything plugs into one main board: the ESP32-S3 board sits on it, and every o
 to it with a 2-pin to 8-pin lead. You need to be comfortable soldering through-hole parts (and one
 small surface-mount transistor).
 
-### What you need
+### What You Need
 
-**Modules and panel parts**
+**Modules and Panel Parts**
 
 | | Qty | Part | Used for |
 |---|---|---|---|
-| <img src="docs/parts/esp32_s3_devkit.jpg" width="70"> | 1 | ESP32-S3 Development Board N16R8, 44 pin (DevKitC-1) | the brain |
+| <img src="docs/parts/esp32_s3_n16r8.jpg" width="70"> | 1 | ESP32-S3 Development Board N16R8 - 44 Pin | main controller |
 | <img src="docs/parts/lcd_st7789_24.jpg" width="110"> | 1 | 2.4" 240 × 320 TFT LCD module (ST7789V, SPI, 8 pins) | screen 1 |
 | <img src="docs/parts/lcd_nv3007_279.jpg" width="80"> | 1 | 2.79" 142 × 428 bar-type IPS TFT LCD module (NV3007, SPI, 8 pins) | screen 2 |
 | <img src="docs/parts/sam2695_module.jpg" width="110"> | 1 | MIDI Digital Music Module SAM2695 | the synth |
@@ -224,7 +224,7 @@ small surface-mount transistor).
 | <img src="docs/parts/rocker_switch_kcd1.jpg" width="70"> | 1 | 10 × 21 mm rocker switch KCD1 | power |
 | <img src="docs/parts/push_button.jpg" width="60"> | 13 | Mini push button, 4.5 × 4.5 × 3.8 mm | the 13 buttons |
 
-**Main board parts** (resistors ¼ W)
+**Main Board Parts** (resistors ¼ W)
 
 | Qty | Part | Where |
 |---|---|---|
@@ -253,16 +253,15 @@ small surface-mount transistor).
 | 8 | M3 × 8 mm button head | front panel to the case |
 | 6 | M3 × 25 mm socket cap head | case top to case bottom |
 
-You also need the 3D-printed case and parts (see [The case](#the-case)), leads with 2.54 mm pins or
+You also need the 3D-printed case and parts (see [Case](#case)), leads with 2.54 mm pins or
 housings to join each part to its header (Dupont leads, crimped housings or wire soldered to header
 pins all work), a micro SD card, and a USB-C power supply or cable.
 
-### The main board
+### Main Board
 
 Build the board on a standard **90 × 70 mm prototype board**: the case's screw holes are made to
 fit it (four M2 holes, 2 mm in from each corner, 86 × 66 mm apart). A PCB design of the same board
-is included too, but it has not been made or tested yet: see
-[*The PCB (work in progress)*](#the-pcb-work-in-progress) below.
+is included too, built and tested: see [PCB](#pcb) below.
 
 **Circuit**
 
@@ -270,7 +269,7 @@ is included too, but it has not been made or tested yet: see
 
 ![MIDI circuits](docs/board/schematic_midi.png)
 
-*The ESP32-S3 board, the GPIO0 pull-up and the screen backlight switch:*
+*The ESP32-S3 board, screen 2's series resistors, the GPIO0 pull-up and the screen backlight switch:*
 
 ![ESP32-S3 and backlight](docs/board/schematic_esp32.png)
 
@@ -281,7 +280,7 @@ is included too, but it has not been made or tested yet: see
 Labels with the same name are joined: every `GPIO17` is one wire, every `GND` is one wire, and so on.
 The ESP32-S3 board supplies the 3.3 V; the 5 V comes from the USB-C socket through the power switch.
 
-**The prototype board build (tested)**
+**Prototype Board Build (Tested)**
 
 ![The main board built on prototype board](docs/board/prototype_board.png)
 
@@ -291,16 +290,17 @@ its 100 nF capacitor beside it and its resistors and diode next to it. The conne
 long row across the middle and two columns down the right-hand side. The AO3401A is on the
 underside, so you can't see it here.*
 
+> This photo shows an old version of the board.
+
 Keep the area to the right of the ESP32-S3 board's antenna free of wires and copper, so Bluetooth
 works well.
 
 **PCB layout** (top view, the square pad is pin 1 of each part). This is how the parts sit on the
-PCB design. It is laid out differently from the prototype board above, and you don't have to copy
-either one exactly: any layout that makes the connections in the circuit works.
+PCB design.
 
 ![PCB layout](docs/board/board_layout.png)
 
-**Soldering order**
+**Soldering Order**
 
 1. **Q1** (AO3401A) first, while the board is flat: pin 1 (gate) to R1 and GPIO10, pin 2 (source)
    to 3.3 V, pin 3 (drain) to the BL pin of both screen headers. On a prototype board it can go on
@@ -309,72 +309,105 @@ either one exactly: any layout that makes the connections in the circuit works.
    (cathode) to pin 2** and the other end to pin 3.
 3. **IC sockets**, with the notch at pin 1, then the **capacitors**, each from 5 V to GND right next
    to its chip.
-4. **Headers**: the two 1 × 22 rows for the ESP32-S3 board (11 holes apart, 27.94 mm), then the
+4. **Headers**: the two 1 × 22 rows for the ESP32-S3 board (10 holes apart, 25.40 mm), then the
    connector headers.
 5. Check every joint, then fit the chips into their sockets, notch to notch.
 
-### The PCB (work in progress)
+### PCB
 
-> ⚠️ **Not tested.** This PCB has not been manufactured or tried in a MIDI Box yet. It is shared so
-> you can see where the project is going, check it, or improve it. If you order it, you do so at your
-> own risk. The prototype-board build above is the one that is known to work.
+This is **Rev 2** of the PCB (printed on the board as "MIDI Box Rev 2"). It has been made and
+tested in a MIDI Box: the screens, SD card, MIDI In 1 and 2, MIDI Out, MIDI Thru and the buttons
+all work.
 
 ![Routed main board](docs/board/routed_board.png)
+
+![The PCB with its parts fitted (drawing)](docs/board/populated_board.png)
+
+*The PCB with its parts fitted (drawing).*
 
 The KiCad project is in [`hardware/main_board/`](hardware/main_board/):
 
 | File | What it is |
 |---|---|
-| `midibox_main.kicad_sch` | the circuit (the same as the pictures above) |
+| `midibox_main.kicad_sch` | the circuit |
 | `midibox_main.kicad_pcb` | the 90 × 70 mm, 2-layer board, routed, with a ground pour on both sides |
 | `midibox_main.kicad_pro` | the KiCad project with the track widths and clearances |
 | `BOM.csv` | the parts on the board |
 | `WIRING.md` | every connection, net by net |
 | `midibox_main_gerbers.zip` | the Gerber and drill files, ready to upload to a PCB maker |
-| `gerbers/` | the same Gerber and drill files, unzipped |
+| `gen.py`, `route.py`, `fix_gnd.py` | the scripts that make the board (KiCad 7's Python) |
+| `check_layout.py`, `check_gnd.py`, `drc.py` | the checks it was made to pass |
 
-It uses the same parts, the same connectors and the same pin order as the prototype-board build, so
-everything else in this guide applies to it. The four M2 holes are in the same places.
+**Where Everything Is**
 
-**Where it stands**
+- **Bottom edge**, left to right: USB-C socket (J10), screen 1 (J7), screen 2 (J8).
+- **Right-hand side**, top to bottom: buttons J4, J3, J2, J1, then the power switch (J5).
+- **Above the ESP32-S3 board**: MIDI In 1, MIDI Out, MIDI Thru, MIDI In 2 and the SD card (J9).
+- The ESP32-S3 board's antenna is on the right, over a copper-free area. Check that your cable plugs on the connectors above it clear its edge.
+- The four M2 holes are 2 mm in from each corner.
 
-- It was drawn and routed in KiCad 10 and passes its design-rule check with these known exceptions:
-  - Some resistor, diode and capacitor outlines overlap slightly on paper. The real parts sit about
-    1 mm apart.
-  - One GND pin of the ESP32-S3 board (the bottom row, at the right-hand end) is not joined to
-    the board's ground, because it sits next to the antenna area, which is kept free of copper.
-    The ESP32-S3 board joins all its GND pins itself.
-  - The pin labels on the silkscreen are a little smaller than some makers like (0.7 mm).
-- Nothing on the board has been checked on real hardware: the footprints against your actual
-  parts, the ESP32-S3 board's two pin rows (27.94 mm apart), the MOSFET's pinout, or the board
-  in the case.
+**GPIOs** (as set in `main/board/board.h`)
 
-**If you want to try it**
+| GPIO | Use |
+|---|---|
+| GPIO15 | SPI clock: screen 1 SCL and SD SCLK |
+| GPIO7 | SPI MOSI: screen 1 SDA and SD DI |
+| GPIO6 | SD DO (MISO) |
+| GPIO16 | SD CS |
+| GPIO38 | screen 1 RES |
+| GPIO39 | screen 1 DC |
+| GPIO40 | screen 1 CS |
+| GPIO41 | screen 2 SCL (through R11) |
+| GPIO42 | screen 2 SDA (through R12) |
+| GPIO5 | screen 2 RES |
+| GPIO1 | screen 2 DC |
+| GPIO10 | screen backlight (through Q1) |
+| GPIO17 | MIDI to the SAM2695 synth and MIDI Out |
+| GPIO9 | MIDI In 1 (back), also sent on to MIDI Thru |
+| GPIO11 | MIDI In 2 (front) |
+| GPIO0 | button 1 |
+| GPIO2 | button 2 |
+| GPIO4 | button 3 |
+| GPIO12 | button 4 |
+| GPIO13 | button 5 |
+| GPIO14 | button 6 |
+| GPIO21 | button 7 |
+| GPIO3 | button 8 |
+| GPIO44 | button 9 |
+| GPIO43 | button 10 |
+| GPIO48 | button 11 |
+| GPIO18 | button 12 |
+| GPIO8 | button 13 |
 
-1. Open the project in KiCad and run **Inspect → Design Rules Checker** yourself.
-2. Compare each footprint with the parts you have, especially the ESP32-S3 board and Q1 (AO3401A).
-3. Upload `midibox_main_gerbers.zip` to a PCB maker: 2 layers, 90 × 70 mm, 1.6 mm thick. (If you
-   change the design, make new ones with **File → Fabrication Outputs**.)
-4. Please share what you find. Corrections will go into a tested version.
+**Building It**
 
-### Connecting the parts
+1. Fit **Q1** first, then the resistors (R11 and R12 before the ESP32-S3 sockets and J8: they sit
+   close to both), diodes, IC sockets, capacitors, the ESP32-S3 board's two 1 × 22 sockets and the
+   connector headers.
+2. The board is made for the ESP32-S3 Development Board N16R8 - 44 Pin (16 MB flash, 8 MB
+   PSRAM), which the firmware is set up for.
+3. Upload `midibox_main_gerbers.zip` to a PCB maker: 2 layers, 90 × 70 mm, 1.6 mm thick, and check
+   their preview before you order.
 
-Pin 1 of each header is the square pad in the layout above. All the button and screen headers have
-pin 1 (and GND) at the bottom.
+### Connecting the Parts
+
+Pin 1 of each header is the square pad in the layout above. The button headers have pin 1 at the
+bottom; the screen headers along the bottom edge have pin 1 (GND) on the left.
 
 **Screens**: both modules have the same 8 pins in the same order, so each plugs in pin for pin.
 
 | Header pin | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Screen pin | GND | VCC / VDD | SCL | SDA | RES | DC | CS | BL |
-| J7 screen 1 (2.4") | GND | 3.3 V | GPIO15 | GPIO6 | GPIO13 | GPIO21 | GPIO12 | backlight |
-| J8 screen 2 (2.79") | GND | 3.3 V | GPIO8 | GPIO7 | GPIO14 | GPIO18 | GND | backlight |
+| J7 screen 1 (2.4") | GND | 3.3 V | GPIO15 | GPIO7 | GPIO38 | GPIO39 | GPIO40 | backlight |
+| J8 screen 2 (2.79") | GND | 3.3 V | GPIO41 (through R11, 33 Ω) | GPIO42 (through R12, 33 Ω) | GPIO5 | GPIO1 | GND | backlight |
 
 **SD card module (J9)**: 6 of its 9 pins. Leave CDN, DAT1 and DAT2 unconnected.
 
 | J9 pin | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
 | Module pin | GND | VCC | DO | DI | SCLK | CS |
+| ESP32-S3 | GND | 3.3 V | GPIO6 | GPIO7 | GPIO15 | GPIO16 |
 
 **Synth (J6)**: to the SAM2695's 3-pin **MIDI** connector: pin 1 → **G**, pin 2 → **V**,
 pin 3 → **S**.
@@ -432,9 +465,9 @@ DIN socket is the centre one, with 4 and 5 either side of it; check the numbers 
 | J13 | MIDI Out |
 | J12 | MIDI Thru |
 
-**Buttons**: numbered as in the picture under *The buttons*. Each button goes between its pin and
-the GND pin of the same header. The 4-pin push
-buttons are joined in pairs inside, so use two pins on opposite corners.
+**Buttons**: numbered as in the picture under [Buttons](#buttons). Each button goes between its pin
+and the GND pin of the same header. The 4-pin push buttons are joined in pairs inside, so use two
+pins on opposite corners.
 
 | Header | Pin 1 | Pin 2 | Pin 3 | Pin 4 | Pin 5 | Last pin |
 |---|---|---|---|---|---|---|
@@ -446,10 +479,10 @@ buttons are joined in pairs inside, so use two pins on opposite corners.
 Label each lead as you make it, and keep each connector's leads together in a bundle held with a
 couple of small clips. It keeps the inside tidy, and you can follow every lead when checking it.
 
-### The case
+### Case
 
 The case and its small parts are 3D printed. The print files are in
-[`hardware/case/`](hardware/case/); the screws are listed under [What you need](#what-you-need).
+[`hardware/case/`](hardware/case/); the screws are listed under [What You Need](#what-you-need).
 
 | File | Print | What it's for |
 |---|---|---|
@@ -477,7 +510,7 @@ The case and its small parts are 3D printed. The print files are in
   holes on the LCD screen boards slightly. This gives each screen a little room to move so you can
   line it up exactly before tightening the screws.
 
-**The front panel**
+**Front Panel**
 
 ![The back of the front panel](docs/build_photos/front_panel_back.jpg)
 
@@ -488,7 +521,7 @@ panel under the red caps: buttons 1–3 (on the right here), 4–8 (long strip a
 (middle strip) and 12–13 (small strip on the left). MIDI In 2 and the power switch are mounted
 straight into the panel.*
 
-**Fitting it into the case**
+**Fitting It Into the Case**
 
 ![The case before wiring](docs/build_photos/case_before_wiring.jpg)
 
@@ -503,7 +536,7 @@ up, as long as the plug's tip goes to the white one and its ring to the red one.
 wall, the SAM2695 is screwed down on spacers on the right, and each connector's leads run to the
 main board in their own clipped bundle.*
 
-### Installing the firmware
+### Installing the Firmware
 
 1. Download the `.bin` file from the releases page.
 2. Download **esptool** from https://github.com/espressif/esptool/releases.
@@ -531,7 +564,7 @@ main board in their own clipped bundle.*
 You can also flash the ESP32-S3 board through its own USB-C ports before it goes into the box. In
 the finished box those ports aren't used.
 
-### First switch-on
+### First Switch-On
 
 - Both screens light up after a moment: the home menu on screen 1 and the status on screen 2.
 - **A screen stays dark or white**: check its 8 wires, the 3.3 V, and the backlight (BL) wire.
@@ -542,12 +575,11 @@ the finished box those ports aren't used.
   wires of that MIDI socket.
 - **SD card: no card** on screen 2: check the 6 SD wires and that the card is FAT32.
 
-**Tip: power it from a USB adapter.** A computer's USB port often can't supply enough current for the
-MIDI Box. If it can't, the box will now and then reset itself (a "brownout"). For normal use, run it
-from a USB wall adapter. If your computer can't power it reliably, only use the computer while you're
-putting the firmware on.
+**Tip: power it from a USB wall adapter.** A computer's USB port often can't supply enough current,
+and the MIDI Box may reset itself now and then (a "brownout"). Use the computer only while
+installing the firmware.
 
-### The SD card
+### SD Card
 
 Use a micro SD card formatted as **FAT32**. Copy your MIDI files into any folders you like; the box
 makes its own folders (`/downloads`, `/projects`, `/learn`) when it needs them.

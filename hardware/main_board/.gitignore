@@ -1,0 +1,6 @@
+# made by the scripts / KiCad
+astar.so
+build/
+out/
+*.kicad_prl
+fp-info-cache

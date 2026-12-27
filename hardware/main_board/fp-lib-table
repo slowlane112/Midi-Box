@@ -1,0 +1,3 @@
+(fp_lib_table
+  (lib (name "MidiBox")(type "KiCad")(uri "${KIPRJMOD}/MidiBox.pretty")(options "")(descr "MIDI Box"))
+)
