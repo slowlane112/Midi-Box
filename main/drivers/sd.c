@@ -5,10 +5,12 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <errno.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_log.h"
 #include "esp_heap_caps.h"
+#include "esp_timer.h"
 #include "esp_vfs_fat.h"
 #include "sdmmc_cmd.h"
 #include "driver/sdspi_host.h"
@@ -50,6 +52,26 @@ bool sd_init(void)
 }
 
 bool sd_mounted(void) { return s_card != NULL; }
+
+/* After hours of use the card can stop answering until it is reset. When a
+ * read fails with a card error (not a missing file), unmount the card, start
+ * it again and let the caller retry once. Call without the bus lock held. */
+static bool sd_recover(const char *what)
+{
+    if (!s_card) {
+        return false;
+    }
+    ESP_LOGW(TAG, "%s failed (errno %d): restarting the card", what, errno);
+    int64_t t0 = esp_timer_get_time();
+    bus_lock();
+    esp_vfs_fat_sdcard_unmount(SD_ROOT, s_card);
+    bus_unlock();
+    s_card = NULL;
+    bool ok = sd_init();
+    ESP_LOGW(TAG, "card restart %s after %d ms", ok ? "worked" : "failed",
+             (int)((esp_timer_get_time() - t0) / 1000));
+    return ok;
+}
 
 bool sd_space(uint64_t *total, uint64_t *free_bytes)
 {
@@ -125,7 +147,7 @@ void path_unique(char *path, size_t n)
 
 /* ------------------------------------------------------------ listing */
 
-fs_list_t fs_list(const char *dir, const char *ext)
+static fs_list_t list_once(const char *dir, const char *ext, bool *card_err)
 {
     fs_list_t l = { 0 };
     if (!s_card) {
@@ -135,6 +157,7 @@ fs_list_t fs_list(const char *dir, const char *ext)
     DIR *d = opendir(dir);
     bus_unlock();
     if (!d) {
+        *card_err = errno == EIO || errno == ENODEV;   /* card error, not a missing folder */
         return l;
     }
     int cap = 64;
@@ -189,6 +212,17 @@ fs_list_t fs_list(const char *dir, const char *ext)
     return l;
 }
 
+fs_list_t fs_list(const char *dir, const char *ext)
+{
+    bool card_err = false;
+    fs_list_t l = list_once(dir, ext, &card_err);
+    if (card_err && sd_recover("folder read")) {
+        card_err = false;
+        l = list_once(dir, ext, &card_err);
+    }
+    return l;
+}
+
 void fs_list_free(fs_list_t *l)
 {
     for (int i = 0; i < l->count; i++) {
@@ -201,11 +235,14 @@ void fs_list_free(fs_list_t *l)
 
 /* ------------------------------------------------------------ files */
 
-uint8_t *fs_read_all(const char *path, size_t *len)
+static uint8_t *read_all_once(const char *path, size_t *len, bool *card_err)
 {
     *len = 0;
     bus_lock();
     FILE *f = fopen(path, "rb");
+    if (!f) {
+        *card_err = errno == EIO || errno == ENODEV;   /* card error, not a missing file */
+    }
     long sz = -1;
     if (f) {
         fseek(f, 0, SEEK_END);
@@ -214,6 +251,9 @@ uint8_t *fs_read_all(const char *path, size_t *len)
     }
     bus_unlock();
     if (!f || sz <= 0) {
+        if (f && sz < 0) {
+            *card_err = true;
+        }
         if (f) {
             bus_lock(); fclose(f); bus_unlock();
         }
@@ -239,6 +279,7 @@ uint8_t *fs_read_all(const char *path, size_t *len)
     fclose(f);
     bus_unlock();
     if (!buf || got != (size_t)sz) {
+        *card_err = buf != NULL;   /* short read: card error (no buffer: out of memory) */
         free(buf);
         return NULL;
     }
@@ -246,15 +287,43 @@ uint8_t *fs_read_all(const char *path, size_t *len)
     return buf;
 }
 
-size_t fs_read_head(const char *path, void *buf, size_t n)
+uint8_t *fs_read_all(const char *path, size_t *len)
+{
+    bool card_err = false;
+    uint8_t *buf = read_all_once(path, len, &card_err);
+    if (!buf && card_err && sd_recover("file read")) {
+        card_err = false;
+        buf = read_all_once(path, len, &card_err);
+    }
+    return buf;
+}
+
+static size_t read_head_once(const char *path, void *buf, size_t n, bool *card_err)
 {
     bus_lock();
     FILE *f = fopen(path, "rb");
+    if (!f) {
+        *card_err = errno == EIO || errno == ENODEV;   /* card error, not a missing file */
+    }
     size_t r = f ? fread(buf, 1, n, f) : 0;
     if (f) {
+        if (r < n && ferror(f)) {
+            *card_err = true;
+        }
         fclose(f);
     }
     bus_unlock();
+    return r;
+}
+
+size_t fs_read_head(const char *path, void *buf, size_t n)
+{
+    bool card_err = false;
+    size_t r = read_head_once(path, buf, n, &card_err);
+    if (card_err && sd_recover("file read")) {
+        card_err = false;
+        r = read_head_once(path, buf, n, &card_err);
+    }
     return r;
 }
 

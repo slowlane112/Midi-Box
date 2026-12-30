@@ -2,7 +2,7 @@
 #pragma once
 #include "ui.h"
 
-#define MIDIBOX_VERSION "2.1.3"
+#define MIDIBOX_VERSION "2.2.1"
 
 
 typedef struct {
