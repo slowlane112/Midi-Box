@@ -233,6 +233,7 @@ small surface-mount transistor).
 | 1 | AO3401A P-channel MOSFET (SOT-23, surface mount) | Q1 screen backlight |
 | 4 | 10 kΩ resistor | R1, R2, R4, R6 |
 | 6 | 220 Ω resistor | R3, R5, R7, R8, R9, R10 |
+| 2 | 33 Ω resistor | R11, R12 (screen 2 SCL and SDA) |
 | 2 | 1N4148 diode | D1, D2 |
 | 3 | 100 nF ceramic capacitor | C1, C2, C3 (one beside each chip) |
 | 2 | 5.1 kΩ resistor | on the USB-C breakout (see below) |
@@ -242,7 +243,7 @@ small surface-mount transistor).
 | 3 | 1 × 4 female header | J1 buttons 1–3, J3 buttons 9–11, J10 USB-C |
 | 2 | 1 × 3 female header | J4 buttons 12–13, J6 synth |
 | 5 | 1 × 2 female header | J5 power switch, J11 – J14 MIDI sockets |
-| 1 | 90 × 70 mm prototype board, 2.54 mm pitch | the main board |
+| 1 | MIDI Box Rev 2 PCB, 90 × 70 mm (order from the Gerbers, see [PCB](#pcb)), or a 90 × 70 mm prototype board, 2.54 mm pitch | the main board |
 | – | small pieces of prototype board | four strips for the buttons, and one to mount the USB-C breakout |
 
 **Screws**
